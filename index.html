@@ -292,25 +292,43 @@ section{
 .gallery-heading h2{font-size:clamp(1.6rem,5vw,2.4rem); color:var(--ivory);}
 .gallery-heading .sub{color:var(--muted); font-size:.92rem; margin-top:.5rem;}
 .gallery-grid{
-  display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem;
+  display:grid;
+  grid-template-columns:repeat(12, 1fr);
+  grid-template-rows:220px 160px 200px;
+  gap:10px;
 }
-@media(max-width:480px){.gallery-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){
+  .gallery-grid{
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:auto;
+  }
+  .gallery-item{ aspect-ratio:1/1 !important; grid-column:auto !important; grid-row:auto !important; }
+}
 .gallery-item{
-  border-radius:18px; overflow:hidden; aspect-ratio:1/1;
+  border-radius:20px; overflow:hidden;
   background:var(--mid); border:1px solid var(--card-border);
   position:relative; cursor:pointer;
-  transition:transform .35s ease, box-shadow .35s ease;
+  transition:transform .4s cubic-bezier(.2,.8,.3,1), box-shadow .4s ease;
 }
-.gallery-item:hover{transform:scale(1.04); box-shadow:0 12px 32px rgba(0,0,0,.5);}
-.gallery-item img{width:100%; height:100%; object-fit:cover;}
+/* Photo 1 - large hero left, tall */
+.gallery-item:nth-child(1){ grid-column:1/6; grid-row:1/3; border-radius:28px; }
+/* Photo 2 - top right wide */
+.gallery-item:nth-child(2){ grid-column:6/13; grid-row:1/2; }
+/* Photo 3 - middle right small */
+.gallery-item:nth-child(3){ grid-column:6/9; grid-row:2/3; border-radius:50% 20px 20px 20px; }
+/* Photo 4 - middle right medium */
+.gallery-item:nth-child(4){ grid-column:9/13; grid-row:2/3; border-radius:20px 50% 20px 20px; }
+/* Photo 5 - bottom full wide strip */
+.gallery-item:nth-child(5){ grid-column:1/13; grid-row:3/4; aspect-ratio:unset; border-radius:22px; }
+
+.gallery-item:hover{ transform:scale(1.03) translateY(-3px); box-shadow:0 20px 50px rgba(0,0,0,.6), 0 0 30px rgba(196,164,255,.15); }
+.gallery-item img{ width:100%; height:100%; object-fit:cover; }
 .gallery-item .ph{
   width:100%; height:100%; display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:.4rem;
-  font-size:1.8rem;
+  font-size:1.8rem; min-height:140px;
 }
 .gallery-item .ph span{font-size:.72rem; color:var(--muted); letter-spacing:.05em;}
-.gallery-item:nth-child(1){grid-row:span 2;}
-.gallery-item:nth-child(4){grid-column:span 2;}
 
 .wish-release{text-align:center;}
 .wish-release h2{
@@ -768,9 +786,16 @@ var bgm = document.getElementById('bgm');
 var musicToggle = document.getElementById('music-toggle');
 
 document.getElementById('open-btn').addEventListener('click', function(){
-  bgm.volume = 0.65;
+  bgm.volume = 0;
   var p = bgm.play();
   if(p && p.catch) p.catch(function(){});
+  // Fade in over 3 seconds
+  var targetVol = 0.65;
+  var step = targetVol / 60;
+  var fadeIn = setInterval(function(){
+    if(bgm.volume + step >= targetVol){ bgm.volume = targetVol; clearInterval(fadeIn); }
+    else { bgm.volume = Math.min(bgm.volume + step, targetVol); }
+  }, 50);
   splash.classList.add('opened');
   document.body.classList.remove('locked');
   setTimeout(function(){ if(splash.parentNode) splash.parentNode.removeChild(splash); }, 1200);
@@ -780,8 +805,23 @@ document.getElementById('open-btn').addEventListener('click', function(){
 bgm.addEventListener('play', function(){ musicToggle.classList.add('playing'); musicToggle.textContent = '🔊'; });
 bgm.addEventListener('pause', function(){ musicToggle.classList.remove('playing'); musicToggle.textContent = '🔈'; });
 musicToggle.addEventListener('click', function(){
-  if(bgm.paused){ var p = bgm.play(); if(p && p.catch) p.catch(function(){}); }
-  else bgm.pause();
+  if(bgm.paused){
+    bgm.volume = 0;
+    var p = bgm.play();
+    if(p && p.catch) p.catch(function(){});
+    var targetVol = 0.65;
+    var step = targetVol / 40;
+    var fadeIn = setInterval(function(){
+      if(bgm.volume + step >= targetVol){ bgm.volume = targetVol; clearInterval(fadeIn); }
+      else { bgm.volume = Math.min(bgm.volume + step, targetVol); }
+    }, 50);
+  } else {
+    // Fade out before pause
+    var fadeOut = setInterval(function(){
+      if(bgm.volume - 0.05 <= 0){ bgm.volume = 0; bgm.pause(); clearInterval(fadeOut); }
+      else { bgm.volume = Math.max(bgm.volume - 0.05, 0); }
+    }, 50);
+  }
 });
 
 // Confetti
